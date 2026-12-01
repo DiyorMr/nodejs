@@ -1,44 +1,53 @@
 
-import express from "express";
-import mongoose from "mongoose";
-import dotenv from "dotenv";
-
-dotenv.config();
+import express from 'express';
+import mongoose from 'mongoose';
+import authRoutes from './authRoutes.js';
+import User from './User.js';
+import auth from './auth.js';
 
 const app = express();
 
+// Middleware
 app.use(express.json());
 
 // Bosh sahifa
-app.get("/", (req, res) => {
-    res.send("Server ishlayapti!");
+app.get('/', (req, res) => {
+    res.send('Backend server ishlayapti! 🚀');
 });
 
-// Serverni ishga tushirish
-async function startServer() {
+// Auth routes
+app.use('/api/auth', authRoutes);
+
+// Foydalanuvchi ma'lumotlari
+app.get('/me', auth, async (req, res) => {
     try {
-        console.log("MongoDB ga ulanish boshlandi...");
+        const user = await User.findById(req.user.id);
 
-        await mongoose.connect(process.env.MONGODB_URI);
+        if (!user) {
+            return res.status(404).json({
+                message: 'User topilmadi'
+            });
+        }
 
-        console.log("MongoDB Atlas ga muvaffaqiyatli ulandi!");
-
-        const PORT = process.env.PORT || 3000;
-
-        const server = app.listen(PORT, "127.0.0.1", () => {
-            console.log("================================");
-            console.log("SERVER MUVAFFAQIYATLI ISHLADI!");
-            console.log(`http://127.0.0.1:${PORT}`);
-            console.log("================================");
-        });
-
-        server.on("error", (error) => {
-            console.error("Server xatosi:", error.message);
-        });
-
+        res.json(user);
     } catch (error) {
-        console.error("Ulanish xatosi:", error.message);
+        res.status(500).json({
+            message: 'Server xatosi',
+            error: error.message
+        });
     }
-}
+});
 
-startServer();
+// MongoDB ulanishi va serverni ishga tushirish
+mongoose.connect('mongodb://localhost:27017/myapp')
+    .then(() => {
+        console.log('MongoDB connected!');
+
+        app.listen(3000, () => {
+            console.log('Server is running on port 3000');
+        });
+    })
+    .catch((error) => {
+        console.error('MongoDB connection error:', error);
+    });
+ 
